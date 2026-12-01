@@ -293,3 +293,51 @@ test("preflight and database outages preserve the response contract", async () =
     error: { code: "INTERNAL_ERROR" },
   });
 });
+
+test("GET returns all requests even when PostgREST caps pages below 1,000", async () => {
+  const { createClient } = await import("@supabase/supabase-js");
+  const { supabaseStore } =
+    await import("../supabase/functions/_shared/supabase-store");
+  // External PostgREST boundary fixture: this project caps each response to 2 rows.
+  const rows = ["REQ-005", "REQ-004", "REQ-003", "REQ-002", "REQ-001"].map(
+    (req_code) => ({
+      id: req_code,
+      req_code,
+      requester_name: "QA",
+      team: "Sales",
+      title: "Page test",
+      impact: "Complete totals",
+      priority: "Low",
+      status: "Pending",
+      created_at: "2026-12-01T00:00:00Z",
+    }),
+  );
+  const client = createClient("https://test.supabase.co", "test-key", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (input) => {
+        const url = new URL(
+          typeof input === "string"
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url,
+        );
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        return Response.json(rows.slice(offset, offset + 2));
+      },
+    },
+  });
+  const response = await createHandler(supabaseStore(client))(
+    new Request("http://localhost/api/requirements"),
+  );
+  const result = await response.json();
+  expect(result.success).toBe(true);
+  expect(result.data.map((row: { req_code: string }) => row.req_code)).toEqual([
+    "REQ-005",
+    "REQ-004",
+    "REQ-003",
+    "REQ-002",
+    "REQ-001",
+  ]);
+});

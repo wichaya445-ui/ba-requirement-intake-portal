@@ -48,12 +48,22 @@ export function RequestForm({
       {error && (
         <div className="error-box" role="alert" tabIndex={-1} ref={errorRef}>
           {error}
+          {Object.keys(fields).length > 0 && (
+            <ul>
+              {Object.entries(fields).map(([name, message]) => (
+                <li key={name}>
+                  <a href={`#request-${name}`}>{message}</a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       <div className="form-grid">
         <label>
           ชื่อผู้แจ้ง <span className="required">*</span>
           <input
+            id="request-requester_name"
             autoFocus
             required
             maxLength={FIELD_LIMITS.requester_name}
@@ -72,6 +82,7 @@ export function RequestForm({
         <label>
           ทีม <span className="required">*</span>
           <select
+            id="request-team"
             value={form.team}
             onChange={(e) => field("team", e.target.value)}
           >
@@ -85,27 +96,37 @@ export function RequestForm({
         หัวข้อ Requirement <span className="required">*</span>
         <input
           required
+          id="request-title"
           maxLength={FIELD_LIMITS.title}
           value={form.title}
           onChange={(e) => field("title", e.target.value)}
           placeholder="คุณต้องการให้ระบบช่วยอะไร?"
           aria-invalid={!!fields.title}
+          aria-describedby={fields.title ? "title-error" : undefined}
         />
-        {fields.title && <small className="field-error">{fields.title}</small>}
+        {fields.title && (
+          <small id="title-error" className="field-error">
+            {fields.title}
+          </small>
+        )}
       </label>
       <label>
         ผลกระทบทางธุรกิจ <span className="required">*</span>
         <textarea
           required
           rows={4}
+          id="request-impact"
           maxLength={FIELD_LIMITS.impact}
           value={form.impact}
           onChange={(e) => field("impact", e.target.value)}
           placeholder="อธิบายปัญหา ประโยชน์ที่คาดหวัง หรือผลกระทบต่อทีม"
           aria-invalid={!!fields.impact}
+          aria-describedby={fields.impact ? "impact-error" : undefined}
         />
         {fields.impact && (
-          <small className="field-error">{fields.impact}</small>
+          <small id="impact-error" className="field-error">
+            {fields.impact}
+          </small>
         )}
       </label>
       <fieldset>

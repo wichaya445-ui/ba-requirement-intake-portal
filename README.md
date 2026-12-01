@@ -136,7 +136,7 @@ response ลบสำเร็จ:
 - ชื่อผู้แจ้ง 1–100 ตัวอักษร หัวข้อ 1–200 ตัวอักษร ผลกระทบ 1–4,000 ตัวอักษร (วัดด้วย JavaScript string length ใน API)
 - `req_code` และ `status` ของ POST สร้างถูกกำหนดฝั่งฐานข้อมูล ไม่รับค่าที่ผู้เรียกพยายามส่งมาแทน
 - รหัสอัตโนมัติเริ่ม REQ-001 ใช้ sequence รองรับคำขอพร้อมกันและขยายเกิน REQ-999 รหัสอาจมีช่องว่างจากการลบ/rollback และไม่ reuse
-- GET เรียง `created_at` ล่าสุดก่อน; API adapter โหลดทีละ 1,000 แถวเพื่อไม่ตัดข้อมูลเงียบจากค่า default ของ PostgREST
+- GET เรียง `created_at` ล่าสุดก่อน; API adapter ขอทีละ 1,000 แถว และเลื่อน offset ตามจำนวนแถวที่ได้รับจนกว่าจะได้หน้าว่าง รองรับกรณีตั้ง Max Rows ต่ำกว่า 1,000
 - Error codes: `VALIDATION_ERROR`, `INVALID_STATUS`, `INVALID_JSON`, `PAYLOAD_TOO_LARGE`, `OWNER_MISMATCH_OR_NOT_FOUND`, `ROUTE_NOT_FOUND`, `INTERNAL_ERROR`, `CONFIGURATION_ERROR`
 
 ดูตัวอย่างและทดลองครบ 3 เส้นในแท็บ API Docs การทดสอบ POST ใน Live เปลี่ยนข้อมูลจริง
@@ -145,7 +145,9 @@ response ลบสำเร็จ:
 
 source ใช้ React/Vite/TypeScript/Tailwind ตาม stack ที่ขอ ไม่มี framework server ที่ต้องเปิดค้างสำหรับ frontend เตรียม SQL และ Supabase Edge Functions แยกไว้ครบ ให้ใช้โปรเจกต์นี้เป็น source อ้างอิงในการสร้าง/แก้ไขโปรเจกต์ Lovable และเชื่อม Supabase project เดียวกัน ตั้ง env ตามข้างต้น แล้วตรวจว่า API base ถูกต้องก่อน Publish
 
-การนำ repository เดิมเข้า Lovable ขึ้นกับ workflow ที่บัญชีรองรับ อย่าสมมติว่า upload ZIP หรือ import repository ใด ๆ ได้ทันที โปรเจกต์นี้ยังไม่ได้สร้าง/เผยแพร่บนบัญชี Lovable ของคุณ ขั้นตอนที่ต้องตรวจหลังนำโค้ดเข้า: `npm ci` → `npm run build` → deploy schema/function → ตั้ง Live env → ตรวจ API Console และ Realtime สองหน้าต่าง
+แนวทางย้าย source ผ่าน Git sync: สร้างโปรเจกต์ Lovable ก่อน แล้วเชื่อม GitHub ผ่าน Project settings → Git ให้ Lovable สร้าง repository ของโปรเจกต์ จากนั้นคัดลอก source ของโฟลเดอร์นี้ไปที่ root ของ repository ที่เชื่อมแล้ว (เก็บ `.git` และ metadata ของ Lovable ไว้) commit/push ไป branch ที่ Lovable กำลัง sync ตรวจผลใน Lovable ก่อน Publish โปรเจกต์นี้ต้องอยู่ที่ root เพื่อให้ platform พบ `package.json`
+
+Git sync รองรับการส่งการแก้ไขจาก GitHub กลับเข้า Lovable ตาม [เอกสารทางการ](https://docs.lovable.dev/integrations/github) แต่การนำ repository เดิมเข้า Lovable ขึ้นกับ workflow ที่บัญชีรองรับ อย่าสมมติว่า upload ZIP หรือ import repository ใด ๆ ได้ทันที โปรเจกต์นี้ยังไม่ได้สร้าง/เผยแพร่บนบัญชี Lovable ของคุณ ขั้นตอนที่ต้องตรวจหลังนำโค้ดเข้า: `npm ci` → `npm run build` → deploy schema/function → ตั้ง Live env → ตรวจ API Console และ Realtime สองหน้าต่าง
 
 ## โครงสร้างโปรเจกต์
 
@@ -180,8 +182,10 @@ supabase/
 
 ## การตรวจสอบและข้อจำกัด
 
-API tests เรียก HTTP Request/Response handler โดยใช้ PostgreSQL ชั่วคราว (PGlite) และ SQL schema จริง เพื่อทดสอบ lifecycle, validation, ชื่อไม่ตรง, filter, concurrent codes, รหัสเกิน 999 และ CORS/HTTP 200 การทดสอบไม่ใช้ Supabase gateway/PostgREST/Reatime server จริง จึงยังต้องตรวจ hosted acceptance หลังตั้งค่า project ไม่อ้างว่าการทดสอบในเครื่องยืนยันการ deploy แล้ว
+API tests เรียก HTTP Request/Response handler โดยใช้ PostgreSQL ชั่วคราว (PGlite) และ SQL schema จริง เพื่อทดสอบ lifecycle, validation, ชื่อไม่ตรง, filter, concurrent codes, รหัสเกิน 999 และ CORS/HTTP 200 การทดสอบไม่ใช้ Supabase gateway/PostgREST/Realtime server จริง จึงยังต้องตรวจ hosted acceptance หลังตั้งค่า project ไม่อ้างว่าการทดสอบในเครื่องยืนยันการ deploy แล้ว
 
 ไม่มี issue tracker ตั้งค่าไว้ จึงเก็บสเปกใน `docs/SPEC.md` หากต้องการ publish issue ผ่านสกิล to-spec ให้รัน `/setup-matt-pocock-skills` ก่อน
 
 เอกสารอ้างอิง: [Supabase Edge routing](https://supabase.com/docs/guides/functions/routing), [CORS](https://supabase.com/docs/guides/functions/cors), [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
+
+ตรวจ Edge Function เพิ่มด้วย Deno: `deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts` (หรือ `npm exec --yes --package=deno -- deno check --config supabase/functions/api/deno.json supabase/functions/api/index.ts`)

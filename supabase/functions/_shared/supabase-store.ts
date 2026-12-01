@@ -5,7 +5,7 @@ export function supabaseStore(client: SupabaseClient): RequirementStore {
     async list(status) {
       const rows: Requirement[] = [];
       // PostgREST defaults to at most 1,000 rows; fetch all pages for global stats.
-      for (let offset = 0; ; offset += 1000) {
+      for (let offset = 0; ;) {
         let query = client
           .from("requirements")
           .select("*")
@@ -15,8 +15,9 @@ export function supabaseStore(client: SupabaseClient): RequirementStore {
         if (status) query = query.eq("status", status);
         const { data, error } = await query;
         if (error) throw error;
+        if (data.length === 0) return rows;
         rows.push(...(data as Requirement[]));
-        if (data.length < 1000) return rows;
+        offset += data.length;
       }
     },
     async create(input) {

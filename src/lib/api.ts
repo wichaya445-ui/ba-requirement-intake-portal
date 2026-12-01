@@ -14,7 +14,18 @@ export const apiBase = isDemo
   ? "/api"
   : import.meta.env.VITE_API_BASE_URL ||
     (url ? `${url}/functions/v1/api` : "/api");
-export const supabase = !isDemo && url && key ? createClient(url, key) : null;
+let configurationError = "";
+function configureSupabase() {
+  if (isDemo || !url || !key) return null;
+  try {
+    return createClient(url, key);
+  } catch {
+    configurationError =
+      "VITE_SUPABASE_URL หรือ publishable key ไม่ถูกต้อง กรุณาตรวจสอบ .env";
+    return null;
+  }
+}
+export const supabase = configureSupabase();
 export class RequestError extends Error {
   constructor(
     message: string,
@@ -28,6 +39,7 @@ export async function sendApi(
   method = "GET",
   body?: unknown,
 ): Promise<{ result: ApiResult<unknown>; status: number; elapsed: number }> {
+  if (configurationError) throw new RequestError(configurationError);
   if (!isDemo && (!url || !key))
     throw new RequestError(
       "กรุณาตั้งค่า VITE_SUPABASE_URL และ VITE_SUPABASE_PUBLISHABLE_KEY",

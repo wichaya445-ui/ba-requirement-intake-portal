@@ -125,6 +125,7 @@ export function ApiDocs({ onChanged }: { onChanged: () => void }) {
             <button
               key={`${item.method}${item.path}`}
               className={`endpoint-button ${selected === index ? "active" : ""}`}
+              disabled={busy}
               onClick={() => choose(index)}
               aria-pressed={selected === index}
             >
