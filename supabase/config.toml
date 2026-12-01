@@ -1,0 +1,4 @@
+project_id = "ba-requirement-intake-portal"
+
+[functions.api]
+verify_jwt = false
